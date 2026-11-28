@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE9D7"/>
+      <stop offset="100%" stop-color="#F6D1B3"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" rx="48" fill="url(#bg)"/>
+  <circle cx="160" cy="180" r="95" fill="#E38B4F"/>
+  <!-- Ears -->
+  <path d="M78 135 L65 55 Q85 45 120 98 Z" fill="#D4743B"/>
+  <path d="M84 125 L77 72 Q93 68 112 102 Z" fill="#F6B89E"/>
+  <path d="M242 135 L255 55 Q235 45 200 98 Z" fill="#D4743B"/>
+  <path d="M236 125 L243 72 Q227 68 208 102 Z" fill="#F6B89E"/>
+  <!-- Face -->
+  <ellipse cx="160" cy="176" rx="76" ry="68" fill="#E38B4F"/>
+  <!-- White blaze & muzzle -->
+  <path d="M160 112 Q174 148 168 168 Q205 170 212 204 Q212 238 160 244 Q108 238 108 204 Q115 170 152 168 Q146 148 160 112 Z" fill="#FFFDF9"/>
+  <!-- Eyes -->
+  <circle cx="126" cy="158" r="10" fill="#2E2621"/>
+  <circle cx="123" cy="154" r="3.5" fill="#FFFFFF"/>
+  <circle cx="194" cy="158" r="10" fill="#2E2621"/>
+  <circle cx="191" cy="154" r="3.5" fill="#FFFFFF"/>
+  <!-- Eyebrows -->
+  <ellipse cx="124" cy="139" rx="11" ry="5" fill="#F7CFA7"/>
+  <ellipse cx="196" cy="139" rx="11" ry="5" fill="#F7CFA7"/>
+  <!-- Nose -->
+  <ellipse cx="160" cy="191" rx="15" ry="11" fill="#2E2621"/>
+  <ellipse cx="155" cy="188" rx="4" ry="2.5" fill="#6E625B"/>
+  <!-- Smile & tongue -->
+  <path d="M142 207 Q151 217 160 207 Q169 217 178 207" fill="none" stroke="#2E2621" stroke-width="4" stroke-linecap="round"/>
+  <path d="M150 212 Q160 234 170 212 Z" fill="#EE7E7E"/>
+  <!-- Collar -->
+  <path d="M96 244 Q160 264 224 244" fill="none" stroke="#5A8F7B" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="160" cy="259" r="9" fill="#F2C14E" stroke="#D99B26" stroke-width="2"/>
+</svg>

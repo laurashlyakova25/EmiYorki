@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Дневник питомца</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/pet-marsel.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/pet-marsel.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="phone-stage">
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- ЭКРАН ВХОДА / ПРИГЛАШЕНИЯ -->
+    <section id="auth-screen" class="auth-screen hidden">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <img src="./assets/pet-marsel.svg" alt="Дневник питомца" class="auth-logo-img" />
+        </div>
+        <h1 class="auth-title">Дневник питомца</h1>
+        <p class="auth-subtitle">
+          Спокойный семейный дневник для вас и мамы: здоровье, прогулки, кормления и напоминания всегда синхронизируются между телефонами.
+        </p>
+
+        <div id="invite-welcome-box" class="invite-welcome hidden">
+          <div class="invite-badge">Семейное приглашение</div>
+          <p id="invite-welcome-text" class="invite-welcome-text"></p>
+        </div>
+
+        <!-- Подсказка, если Firebase ещё не настроен -->
+        <div id="firebase-setup-box" class="setup-banner hidden">
+          <strong>Подключите бесплатное облако Google Firebase</strong>
+          <span>Откройте файл <code>docs/firebase-config.js</code> и вставьте настройки вашего проекта Firebase (без карты, тариф Spark), либо вставьте объект <code>firebaseConfig</code> прямо сюда для теста:</span>
+          <textarea id="quick-fb-config-input" rows="4" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }' style="width:100%;border:1px solid var(--border-strong);border-radius:10px;padding:8px;font-size:13px;"></textarea>
+          <button type="button" id="save-quick-fb-btn" class="btn btn-primary btn-sm">Подключить Firebase</button>
+        </div>
+
+        <div id="auth-methods-box" class="stack-md">
+          <button type="button" id="google-signin-btn" class="btn-google">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+              <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+              <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+              <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+            </svg>
+            <span>Войти через Google</span>
+          </button>
+
+          <div class="divider-text"><span>или по электронной почте</span></div>
+
+          <div class="auth-panel">
+            <div class="chip-scroll" style="margin-bottom:12px;">
+              <button type="button" class="filter-chip active" data-auth-mode="login">Войти</button>
+              <button type="button" class="filter-chip" data-auth-mode="register">Создать аккаунт</button>
+            </div>
+
+            <form id="auth-email-form" class="stack-sm">
+              <label id="auth-name-wrap" class="field hidden">
+                <span>Как вас подписать в дневнике</span>
+                <input id="auth-name-input" type="text" placeholder="Например: Аня или Мама Ольга" autocomplete="name" />
+              </label>
+              <label class="field">
+                <span>Электронная почта</span>
+                <input id="auth-email-input" type="email" placeholder="например, mama@gmail.com" required autocomplete="email" />
+              </label>
+              <label class="field">
+                <span>Пароль (минимум 6 символов)</span>
+                <input id="auth-pass-input" type="password" minlength="6" placeholder="••••••" required autocomplete="current-password" />
+              </label>
+              <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg">Войти в дневник</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+    <div id="app-shell" class="app-shell hidden">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button type="button" id="header-family-btn" class="diary-pill" title="Профиль, питомец и совместный доступ">
+            <img id="header-pet-avatar" src="./assets/pet-marsel.svg" alt="" class="header-avatar" />
+            <div class="header-meta">
+              <span id="header-diary-title" class="header-title">Дневник питомца</span>
+              <span id="header-user-label" class="header-subtitle">Участник</span>
+            </div>
+          </button>
+        </div>
+        <div class="top-bar-right">
+          <button type="button" id="sync-pill" class="sync-pill sync-ok" title="Состояние синхронизации">
+            <span class="sync-dot"></span>
+            <span id="sync-pill-text">Синхронизировано</span>
+          </button>
+          <button type="button" id="open-profile-btn" class="icon-btn" aria-label="Семья и настройки" title="Профиль и семья">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Баннер сети / офлайна / ошибок -->
+      <div id="status-banner" class="status-banner hidden">
+        <div class="status-banner-text">
+          <strong id="status-banner-title">Нет подключения к сети</strong>
+          <span id="status-banner-desc">Записи сохраняются на устройстве и отправятся автоматически.</span>
+        </div>
+        <button type="button" id="banner-retry-btn" class="btn btn-sm btn-outline">Повторить</button>
+      </div>
+
+      <!-- Состояние загрузки -->
+      <main id="loading-view" class="main-content hidden">
+        <div class="skeleton-card tall"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </main>
+
+      <!-- Контент вкладок -->
+      <main id="main-views" class="main-content">
+        <section id="view-home" class="tab-view"></section>
+        <section id="view-feed" class="tab-view hidden"></section>
+        <section id="view-reminders" class="tab-view hidden"></section>
+        <section id="view-health" class="tab-view hidden"></section>
+        <section id="view-profile" class="tab-view hidden"></section>
+      </main>
+
+      <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+      <nav class="bottom-nav" aria-label="Основные разделы">
+        <button type="button" class="nav-btn active" data-tab="home">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+          </svg>
+          <span>Главная</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="feed">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M8 7h8M8 11h6"/>
+          </svg>
+          <span>Дневник</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="reminders">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+          </svg>
+          <span>Дела</span>
+          <span id="nav-rem-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="health">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+          </svg>
+          <span>Здоровье</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ / ИЗМЕНИТЬ ЗАПИСЬ -->
+    <div id="entry-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="entry-modal-title">Новая запись</h2>
+          <button type="button" class="modal-close" data-close-modal="entry-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="entry-form" class="modal-body stack-md">
+          <input type="hidden" id="entry-id-input" />
+          <input type="hidden" id="entry-version-input" />
+
+          <div>
+            <span class="field-label">Категория</span>
+            <div id="entry-category-picker" class="category-picker"></div>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Дата и время</span>
+              <input id="entry-datetime-input" type="datetime-local" required />
+            </label>
+            <label class="field">
+              <span>Вес (необязательно)</span>
+              <input id="entry-weight-input" type="number" step="0.1" min="0.1" max="200" placeholder="Напр. 11.8 кг" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Короткий заголовок</span>
+            <input id="entry-title-input" type="text" placeholder="Например: Утренняя прогулка или Приём у врача" />
+          </label>
+
+          <label class="field">
+            <span>Что произошло</span>
+            <textarea id="entry-content-input" rows="4" placeholder="Опишите самочувствие, аппетит, привычки или важные детали..." required></textarea>
+          </label>
+
+          <div id="entry-health-tag-wrap" class="field hidden">
+            <span>Отметка для медкарты</span>
+            <input id="entry-health-tag-input" type="text" placeholder="Например: Хорошее самочувствие, Температура 38.5, Прививка" />
+          </div>
+
+          <div class="field">
+            <span>Фотографии (до 4 шт., сжимаются автоматически)</span>
+            <label class="photo-upload-box">
+              <input id="entry-photo-input" type="file" accept="image/*" multiple class="sr-only" />
+              <span>📷 Прикрепить фото с телефона</span>
+            </label>
+            <div id="entry-photo-previews" class="photo-preview-row"></div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="submit" id="entry-save-btn" class="btn btn-primary btn-lg flex-1">Сохранить запись</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: НАПОМИНАНИЕ -->
+    <div id="reminder-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="reminder-modal-title">Новое напоминание</h2>
+          <button type="button" class="modal-close" data-close-modal="reminder-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="reminder-form" class="modal-body stack-md">
+          <input type="hidden" id="rem-id-input" />
+          <input type="hidden" id="rem-version-input" />
+
+          <div>
+            <span class="field-label">Тип дела</span>
+            <div id="rem-type-picker" class="category-picker"></div>
+          </div>
+
+          <label class="field">
+            <span>Что нужно сделать</span>
+            <input id="rem-title-input" type="text" placeholder="Например: Таблетка от клещей или Прививка" required />
+          </label>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Когда</span>
+              <input id="rem-due-input" type="datetime-local" required />
+            </label>
+            <label class="field">
+              <span>Повтор</span>
+              <select id="rem-recurrence-input">
+                <option value="none">Разово</option>
+                <option value="daily">Ежедневно</option>
+                <option value="weekly">Раз в неделю</option>
+                <option value="monthly">Раз в месяц</option>
+                <option value="yearly">Раз в год</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Подсказка или дозировка</span>
+            <textarea id="rem-notes-input" rows="3" placeholder="Например: 1 таблетка утром с кормом"></textarea>
+          </label>
+
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-primary btn-lg flex-1">Сохранить напоминание</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПИТОМЕЦ -->
+    <div id="pet-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="pet-modal-title">Профиль питомца</h2>
+          <button type="button" class="modal-close" data-close-modal="pet-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="pet-form" class="modal-body stack-md">
+          <input type="hidden" id="pet-id-input" />
+          <input type="hidden" id="pet-version-input" />
+
+          <div class="pet-avatar-edit-row">
+            <img id="pet-avatar-preview" src="./assets/pet-marsel.svg" alt="" class="pet-avatar-lg" />
+            <label class="btn btn-outline btn-sm">
+              <input id="pet-avatar-file" type="file" accept="image/*" class="sr-only" />
+              Выбрать фото
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Имя питомца *</span>
+              <input id="pet-name-input" type="text" placeholder="Марсель" required />
+            </label>
+            <label class="field">
+              <span>Вид *</span>
+              <select id="pet-species-input">
+                <option value="Собака">Собака</option>
+                <option value="Кошка">Кошка</option>
+                <option value="Птица">Птица</option>
+                <option value="Грызун">Грызун</option>
+                <option value="Другой питомец">Другой питомец</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Порода</span>
+              <input id="pet-breed-input" type="text" placeholder="Вельш-корги пемброк" />
+            </label>
+            <label class="field">
+              <span>Дата рождения</span>
+              <input id="pet-birth-input" type="date" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Текущий вес (кг)</span>
+            <input id="pet-weight-input" type="number" step="0.1" min="0.1" max="200" placeholder="11.8" />
+          </label>
+
+          <label class="field">
+            <span>Особенности, аллергии и привычки</span>
+            <textarea id="pet-features-input" rows="3" placeholder="Чем нельзя кормить, чего боится, что любит..."></textarea>
+          </label>
+
+          <div class="subcard stack-sm">
+            <strong class="subcard-title">Контакты ветеринара</strong>
+            <div class="grid-2">
+              <label class="field">
+                <span>Имя врача</span>
+                <input id="pet-vet-name-input" type="text" placeholder="Др. Елена Соколова" />
+              </label>
+              <label class="field">
+                <span>Телефон</span>
+                <input id="pet-vet-phone-input" type="tel" placeholder="+7 (495) 223-44-55" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Клиника</span>
+              <input id="pet-vet-clinic-input" type="text" placeholder="Клиника «Белый клык»" />
+            </label>
+            <label class="field">
+              <span>Адрес клиники</span>
+              <input id="pet-vet-address-input" type="text" placeholder="ул. Красная Пресня, 6с2" />
+            </label>
+          </div>
+
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-primary btn-lg flex-1">Сохранить профиль</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ЗАМЕР ВЕСА -->
+    <div id="weight-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet modal-sheet-sm">
+        <div class="modal-header">
+          <h2>Записать вес</h2>
+          <button type="button" class="modal-close" data-close-modal="weight-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="weight-form" class="modal-body stack-md">
+          <label class="field">
+            <span>Вес в килограммах</span>
+            <input id="weight-val-input" type="number" step="0.1" min="0.1" max="200" placeholder="11.8" required />
+          </label>
+          <label class="field">
+            <span>Дата замера</span>
+            <input id="weight-date-input" type="datetime-local" required />
+          </label>
+          <label class="field">
+            <span>Комментарий</span>
+            <input id="weight-note-input" type="text" placeholder="Например: До ужина на домашних весах" />
+          </label>
+          <button type="submit" class="btn btn-primary btn-lg">Сохранить замер</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: НОВЫЙ ДНЕВНИК -->
+    <div id="diary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet modal-sheet-sm">
+        <div class="modal-header">
+          <h2>Новый дневник</h2>
+          <button type="button" class="modal-close" data-close-modal="diary-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="diary-form" class="modal-body stack-md">
+          <label class="field">
+            <span>Название общего пространства</span>
+            <input id="diary-title-input" type="text" placeholder="Например: Дневник Барсика" required />
+          </label>
+          <button type="submit" class="btn btn-primary btn-lg">Создать дневник</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: РАЗРЕШЕНИЕ КОНФЛИКТА РЕДАКТИРОВАНИЯ -->
+    <div id="conflict-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2>Одновременное изменение</h2>
+        </div>
+        <div class="modal-body stack-md">
+          <div class="conflict-alert">
+            Пока вы вносили изменения, другой участник уже обновил эту карточку. Чтобы ничего не потерять, выберите, что оставить:
+          </div>
+          <div id="conflict-comparison" class="conflict-grid"></div>
+          <div id="conflict-actions" class="stack-sm"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ПРОСМОТР ФОТО -->
+    <div id="lightbox-modal" class="lightbox hidden" role="dialog" aria-modal="true">
+      <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Закрыть фото">✕</button>
+      <img id="lightbox-img" src="" alt="Фотография из дневника" />
+    </div>
+  </div>
+
+  <!-- Firebase SDK v11 (бесплатный Spark план) -->
+  <script src="https://www.gstatic.com/firebasejs/11.2.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.2.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

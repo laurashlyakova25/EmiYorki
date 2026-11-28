@@ -1,0 +1,16 @@
+{
+  "name": "Дневник питомца",
+  "short_name": "Питомец",
+  "description": "Совместный семейный дневник ухода, здоровья и привычек питомца",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#D47452",
+  "icons": [
+    {
+      "src": "./assets/pet-marsel.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

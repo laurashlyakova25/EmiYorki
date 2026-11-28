@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isDiaryMember(diaryId) {
+      return isSignedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/diaries/$(diaryId)).data.memberIds;
+    }
+
+    // Приглашения: читать конкретное приглашение можно по точному токену,
+    // но просматривать список всех приглашений запрещено.
+    match /invites/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && request.resource.data.inviter_uid == request.auth.uid
+        && isDiaryMember(request.resource.data.diary_id);
+      allow update: if isSignedIn()
+        && resource.data.diary_id == request.resource.data.diary_id;
+    }
+
+    // Семейные дневники: доступ только участникам из memberIds.
+    // Новый участник может добавить ТОЛЬКО себя при наличии реального приглашения.
+    match /diaries/{diaryId} {
+      allow read: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.createdBy == request.auth.uid;
+
+      allow update: if isSignedIn() && (
+        request.auth.uid in resource.data.memberIds
+        || (
+          request.resource.data.lastAcceptedInvite is string
+          && exists(/databases/$(database)/documents/invites/$(request.resource.data.lastAcceptedInvite))
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.lastAcceptedInvite)).data.diary_id == diaryId
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.title == resource.data.title
+          && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+          && request.resource.data.memberIds.size() <= resource.data.memberIds.size() + 1
+          && request.auth.uid in request.resource.data.memberIds
+        )
+      );
+
+      allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
+
+      // Данные питомца, записи, напоминания и история веса доступны только участникам дневника
+      match /{subcol}/{docId} {
+        allow read, write: if subcol in ['pets', 'entries', 'reminders', 'weight_logs']
+          && isDiaryMember(diaryId);
+      }
+    }
+  }
+}

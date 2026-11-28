@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <rect width="640" height="420" fill="#FAF1E6"/>
+  <!-- Cozy kitchen mat -->
+  <rect x="90" y="90" width="460" height="250" rx="34" fill="#EFE2D1"/>
+  <!-- Food bowl -->
+  <ellipse cx="265" cy="240" rx="105" ry="42" fill="#5A8F7B"/>
+  <path d="M160 240 L178 292 Q265 322 352 292 L370 240 Z" fill="#497866"/>
+  <ellipse cx="265" cy="236" rx="90" ry="30" fill="#F8F4EE"/>
+  <!-- Kibble -->
+  <circle cx="235" cy="235" r="10" fill="#A66E4E"/>
+  <circle cx="255" cy="228" r="10" fill="#925D3F"/>
+  <circle cx="275" cy="238" r="10" fill="#A66E4E"/>
+  <circle cx="295" cy="232" r="10" fill="#8C583B"/>
+  <circle cx="250" cy="245" r="10" fill="#8C583B"/>
+  <circle cx="280" cy="248" r="10" fill="#925D3F"/>
+  <!-- Carrot snack -->
+  <path d="M405 230 L495 198 Q505 206 498 218 L412 246 Q400 240 405 230 Z" fill="#E97D3E"/>
+  <path d="M495 205 Q518 188 528 198 M498 208 Q524 205 528 216" stroke="#5A8F7B" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <!-- Water bowl -->
+  <ellipse cx="430" cy="148" rx="64" ry="26" fill="#D47452"/>
+  <ellipse cx="430" cy="145" rx="52" ry="18" fill="#CBE3EC"/>
+</svg>

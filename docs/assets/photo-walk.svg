@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FDE8D3"/>
+      <stop offset="100%" stop-color="#FFF7EE"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#sky)"/>
+  <circle cx="520" cy="86" r="42" fill="#F6C87B" opacity="0.85"/>
+  <!-- Park hills -->
+  <path d="M0 280 Q180 230 360 270 T640 250 L640 420 L0 420 Z" fill="#C7DEC9"/>
+  <path d="M0 320 Q220 285 450 320 T640 310 L640 420 L0 420 Z" fill="#9EC4A6"/>
+  <!-- Path -->
+  <path d="M220 420 Q280 350 350 315 Q390 295 430 280 L470 285 Q420 315 395 345 Q360 385 350 420 Z" fill="#EBD8C3"/>
+  <!-- Trees -->
+  <rect x="92" y="190" width="16" height="95" rx="6" fill="#9A7256"/>
+  <circle cx="100" cy="165" r="48" fill="#E28B5B"/>
+  <circle cx="72" cy="182" r="32" fill="#ECA76C"/>
+  <rect x="515" y="175" width="14" height="90" rx="5" fill="#9A7256"/>
+  <circle cx="522" cy="155" r="44" fill="#77A384"/>
+  <!-- Happy corgi silhouette walking -->
+  <ellipse cx="320" cy="340" rx="44" ry="26" fill="#E38B4F"/>
+  <circle cx="358" cy="318" r="22" fill="#E38B4F"/>
+  <path d="M348 299 L345 276 L360 294 Z" fill="#D4743B"/>
+  <path d="M364 299 L373 277 L377 298 Z" fill="#D4743B"/>
+  <rect x="288" y="352" width="11" height="24" rx="5" fill="#FFFDF9"/>
+  <rect x="307" y="355" width="11" height="23" rx="5" fill="#FFFDF9"/>
+  <rect x="334" y="354" width="11" height="24" rx="5" fill="#FFFDF9"/>
+  <circle cx="378" cy="319" r="4" fill="#2E2621"/>
+  <circle cx="362" cy="312" r="3" fill="#2E2621"/>
+  <!-- Falling leaves -->
+  <ellipse cx="180" cy="130" rx="8" ry="4" transform="rotate(25 180 130)" fill="#D97452"/>
+  <ellipse cx="250" cy="175" rx="7" ry="3.5" transform="rotate(-20 250 175)" fill="#E6A85C"/>
+  <ellipse cx="420" cy="145" rx="8" ry="4" transform="rotate(40 420 145)" fill="#D97452"/>
+</svg>
