@@ -81,8 +81,14 @@
 
   function friendlyAuthError(err) {
     const code = err?.code || "";
+    if (code === "auth/operation-not-allowed") {
+      return "Вход по почте и паролю пока выключен в Firebase (включите Email/Password в Authentication → Sign-in method).";
+    }
     if (code === "auth/popup-closed-by-user") {
-      return "Окно входа Google закрылось до завершения. На iPhone удобнее войти по почте и паролю ниже.";
+      if (window.navigator.standalone) {
+        return "Внутри иконки на экране «Домой» iPhone блокирует окно Google. Войдите по почте и паролю ниже (один раз).";
+      }
+      return "Окно входа Google закрылось до завершения. Откройте ссылку в обычном Safari (не из Telegram) или войдите по почте ниже.";
     }
     if (code === "auth/unauthorized-domain") {
       return "Добавьте ваш домен (laurashlyakova25.github.io) в Firebase → Authentication → Settings → Authorized domains.";
@@ -2151,17 +2157,11 @@
     $("google-signin-btn").addEventListener("click", async () => {
       if (!fbAuth) return;
       const provider = new firebase.auth.GoogleAuthProvider();
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
       try {
-        if (isMobile) {
-          await fbAuth.signInWithRedirect(provider);
-        } else {
-          await fbAuth.signInWithPopup(provider);
-        }
+        await fbAuth.signInWithPopup(provider);
       } catch (err) {
         if (
           err.code === "auth/popup-blocked" ||
-          err.code === "auth/popup-closed-by-user" ||
           err.code === "auth/operation-not-supported-in-this-environment"
         ) {
           await fbAuth.signInWithRedirect(provider);
