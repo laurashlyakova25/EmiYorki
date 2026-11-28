@@ -81,8 +81,11 @@
 
   function friendlyAuthError(err) {
     const code = err?.code || "";
+    if (code === "auth/operation-not-allowed") {
+      return "Вход по почте и паролю пока выключен в Firebase (включите Email/Password в Authentication → Sign-in method).";
+    }
     if (code === "auth/popup-closed-by-user") {
-      return "Окно входа Google закрылось до завершения. На iPhone удобнее войти по почте и паролю ниже.";
+      return "Окно входа Google закрылось до завершения. Откройте ссылку в обычном Safari (не из Telegram) или войдите по почте ниже.";
     }
     if (code === "auth/unauthorized-domain") {
       return "Добавьте ваш домен (laurashlyakova25.github.io) в Firebase → Authentication → Settings → Authorized domains.";
@@ -970,7 +973,7 @@
     const diaryTitle = state.activeDiary?.title || pet?.name || "Дневник питомца";
     $("header-diary-title").textContent = diaryTitle;
     $("header-user-label").textContent = `Вы: ${getUserDisplayName(state.user)}`;
-    $("header-pet-avatar").src = pet?.avatar_url || "./assets/pet-marsel.svg";
+    $("header-pet-avatar").src = pet?.avatar_url || "./assets/icon-192.png";
   }
 
   function updateNavBadges() {
@@ -1029,7 +1032,7 @@
       petCardHtml = `
         <article class="pet-hero">
           <div class="pet-hero-top">
-            <img src="${esc(pet.avatar_url || "./assets/pet-marsel.svg")}" alt="${esc(pet.name)}" class="pet-hero-avatar" />
+            <img src="${esc(pet.avatar_url || "./assets/icon-192.png")}" alt="${esc(pet.name)}" class="pet-hero-avatar" />
             <div class="flex-1">
               <h1 class="pet-hero-name">${esc(pet.name)}</h1>
               <p class="pet-hero-breed">${esc(pet.species)}${pet.breed ? ` • ${esc(pet.breed)}` : ""}</p>
@@ -1615,7 +1618,7 @@
           ${
             pet
               ? `<div class="row gap-sm">
-                  <img src="${esc(pet.avatar_url || "./assets/pet-marsel.svg")}" alt="" class="pet-avatar-lg" />
+                  <img src="${esc(pet.avatar_url || "./assets/icon-192.png")}" alt="" class="pet-avatar-lg" />
                   <div>
                     <strong>${esc(pet.name)}</strong>
                     <div style="font-size:14px;color:var(--text-muted);">${esc(pet.species)} ${pet.breed ? `• ${esc(pet.breed)}` : ""}</div>
@@ -1921,7 +1924,7 @@
     $("pet-modal-title").textContent = pet ? `Профиль: ${pet.name}` : "Новый питомец";
     $("pet-id-input").value = pet?.id || "";
     $("pet-version-input").value = pet?.version || "";
-    state.petAvatarData = pet?.avatar_url || "./assets/pet-marsel.svg";
+    state.petAvatarData = pet?.avatar_url || "./assets/icon-192.png";
     $("pet-avatar-preview").src = state.petAvatarData;
     $("pet-name-input").value = pet?.name || "";
     $("pet-species-input").value = pet?.species || "Собака";
@@ -2151,17 +2154,11 @@
     $("google-signin-btn").addEventListener("click", async () => {
       if (!fbAuth) return;
       const provider = new firebase.auth.GoogleAuthProvider();
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
       try {
-        if (isMobile) {
-          await fbAuth.signInWithRedirect(provider);
-        } else {
-          await fbAuth.signInWithPopup(provider);
-        }
+        await fbAuth.signInWithPopup(provider);
       } catch (err) {
         if (
           err.code === "auth/popup-blocked" ||
-          err.code === "auth/popup-closed-by-user" ||
           err.code === "auth/operation-not-supported-in-this-environment"
         ) {
           await fbAuth.signInWithRedirect(provider);
@@ -2383,7 +2380,7 @@
         breed: $("pet-breed-input").value.trim(),
         birth_date: $("pet-birth-input").value,
         weight_kg: weightVal ? Number(weightVal) : null,
-        avatar_url: state.petAvatarData || "./assets/pet-marsel.svg",
+        avatar_url: state.petAvatarData || "./assets/icon-192.png",
         features: $("pet-features-input").value.trim(),
         vet_name: $("pet-vet-name-input").value.trim(),
         vet_phone: $("pet-vet-phone-input").value.trim(),
