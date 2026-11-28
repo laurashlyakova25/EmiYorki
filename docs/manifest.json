@@ -1,16 +1,23 @@
 {
   "name": "Дневник питомца",
-  "short_name": "Питомец",
+  "short_name": "EmiYorki",
   "description": "Совместный семейный дневник ухода, здоровья и привычек питомца",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#FAF7F2",
-  "theme_color": "#D47452",
+  "theme_color": "#FAF7F2",
   "icons": [
     {
-      "src": "./assets/pet-marsel.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

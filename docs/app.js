@@ -79,6 +79,26 @@
       .replace(/'/g, "&#39;");
   }
 
+  function friendlyAuthError(err) {
+    const code = err?.code || "";
+    if (code === "auth/popup-closed-by-user") {
+      return "Окно входа Google закрылось до завершения. На iPhone удобнее войти по почте и паролю ниже.";
+    }
+    if (code === "auth/unauthorized-domain") {
+      return "Добавьте ваш домен (laurashlyakova25.github.io) в Firebase → Authentication → Settings → Authorized domains.";
+    }
+    if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+      return "Неверная почта или пароль. Если вы здесь впервые — переключитесь на «Создать аккаунт».";
+    }
+    if (code === "auth/email-already-in-use") {
+      return "Эта почта уже зарегистрирована — выберите вкладку «Войти».";
+    }
+    if (code === "auth/weak-password") {
+      return "Пароль должен быть не короче 6 символов.";
+    }
+    return err?.message || "Ошибка входа";
+  }
+
   function showToast(message, kind = "ok") {
     const container = $("toast-container");
     const el = document.createElement("div");
@@ -839,6 +859,7 @@
       localStorage.setItem(`pet_diary_active_${user.uid}`, diaryId);
       state.pendingInviteToken = null;
       state.invitePreview = null;
+      sessionStorage.removeItem("pet_diary_pending_invite");
       window.history.replaceState({}, "", window.location.pathname);
       showToast(`Вы присоединились к дневнику «${inv.diary_title || ""}»!`, "ok");
     } catch (err) {
@@ -870,9 +891,10 @@
 
   async function bootstrap() {
     const params = new URLSearchParams(window.location.search);
-    const inviteToken = params.get("invite");
+    const inviteToken = params.get("invite") || sessionStorage.getItem("pet_diary_pending_invite");
     if (inviteToken) {
       state.pendingInviteToken = inviteToken;
+      sessionStorage.setItem("pet_diary_pending_invite", inviteToken);
     }
 
     const ok = await initFirebase();
@@ -889,7 +911,7 @@
     try {
       await fbAuth.getRedirectResult();
     } catch (err) {
-      showToast(err.message, "err");
+      showToast(friendlyAuthError(err), "err");
     }
 
     fbAuth.onAuthStateChanged(async (user) => {
@@ -948,7 +970,7 @@
     const diaryTitle = state.activeDiary?.title || pet?.name || "Дневник питомца";
     $("header-diary-title").textContent = diaryTitle;
     $("header-user-label").textContent = `Вы: ${getUserDisplayName(state.user)}`;
-    $("header-pet-avatar").src = pet?.avatar_url || "./assets/pet-marsel.svg";
+    $("header-pet-avatar").src = pet?.avatar_url || "./assets/icon-192.png";
   }
 
   function updateNavBadges() {
@@ -1007,7 +1029,7 @@
       petCardHtml = `
         <article class="pet-hero">
           <div class="pet-hero-top">
-            <img src="${esc(pet.avatar_url || "./assets/pet-marsel.svg")}" alt="${esc(pet.name)}" class="pet-hero-avatar" />
+            <img src="${esc(pet.avatar_url || "./assets/icon-192.png")}" alt="${esc(pet.name)}" class="pet-hero-avatar" />
             <div class="flex-1">
               <h1 class="pet-hero-name">${esc(pet.name)}</h1>
               <p class="pet-hero-breed">${esc(pet.species)}${pet.breed ? ` • ${esc(pet.breed)}` : ""}</p>
@@ -1593,7 +1615,7 @@
           ${
             pet
               ? `<div class="row gap-sm">
-                  <img src="${esc(pet.avatar_url || "./assets/pet-marsel.svg")}" alt="" class="pet-avatar-lg" />
+                  <img src="${esc(pet.avatar_url || "./assets/icon-192.png")}" alt="" class="pet-avatar-lg" />
                   <div>
                     <strong>${esc(pet.name)}</strong>
                     <div style="font-size:14px;color:var(--text-muted);">${esc(pet.species)} ${pet.breed ? `• ${esc(pet.breed)}` : ""}</div>
@@ -1899,7 +1921,7 @@
     $("pet-modal-title").textContent = pet ? `Профиль: ${pet.name}` : "Новый питомец";
     $("pet-id-input").value = pet?.id || "";
     $("pet-version-input").value = pet?.version || "";
-    state.petAvatarData = pet?.avatar_url || "./assets/pet-marsel.svg";
+    state.petAvatarData = pet?.avatar_url || "./assets/icon-192.png";
     $("pet-avatar-preview").src = state.petAvatarData;
     $("pet-name-input").value = pet?.name || "";
     $("pet-species-input").value = pet?.species || "Собака";
@@ -2129,13 +2151,22 @@
     $("google-signin-btn").addEventListener("click", async () => {
       if (!fbAuth) return;
       const provider = new firebase.auth.GoogleAuthProvider();
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
       try {
-        await fbAuth.signInWithPopup(provider);
-      } catch (err) {
-        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+        if (isMobile) {
           await fbAuth.signInWithRedirect(provider);
         } else {
-          showToast(err.message, "err");
+          await fbAuth.signInWithPopup(provider);
+        }
+      } catch (err) {
+        if (
+          err.code === "auth/popup-blocked" ||
+          err.code === "auth/popup-closed-by-user" ||
+          err.code === "auth/operation-not-supported-in-this-environment"
+        ) {
+          await fbAuth.signInWithRedirect(provider);
+        } else {
+          showToast(friendlyAuthError(err), "err");
         }
       }
     });
@@ -2170,7 +2201,7 @@
           await fbAuth.signInWithEmailAndPassword(email, pass);
         }
       } catch (err) {
-        showToast(err.message, "err");
+        showToast(friendlyAuthError(err), "err");
       }
     });
 
@@ -2352,7 +2383,7 @@
         breed: $("pet-breed-input").value.trim(),
         birth_date: $("pet-birth-input").value,
         weight_kg: weightVal ? Number(weightVal) : null,
-        avatar_url: state.petAvatarData || "./assets/pet-marsel.svg",
+        avatar_url: state.petAvatarData || "./assets/icon-192.png",
         features: $("pet-features-input").value.trim(),
         vet_name: $("pet-vet-name-input").value.trim(),
         vet_phone: $("pet-vet-phone-input").value.trim(),

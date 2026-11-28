@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Дневник питомца</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./assets/pet-marsel.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="./assets/pet-marsel.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -20,7 +20,7 @@
     <section id="auth-screen" class="auth-screen hidden">
       <div class="auth-card">
         <div class="auth-logo">
-          <img src="./assets/pet-marsel.svg" alt="Дневник питомца" class="auth-logo-img" />
+          <img src="./assets/icon-192.png" alt="Дневник питомца" class="auth-logo-img" />
         </div>
         <h1 class="auth-title">Дневник питомца</h1>
         <p class="auth-subtitle">
@@ -84,7 +84,7 @@
       <header class="top-bar">
         <div class="top-bar-left">
           <button type="button" id="header-family-btn" class="diary-pill" title="Профиль, питомец и совместный доступ">
-            <img id="header-pet-avatar" src="./assets/pet-marsel.svg" alt="" class="header-avatar" />
+            <img id="header-pet-avatar" src="./assets/icon-192.png" alt="" class="header-avatar" />
             <div class="header-meta">
               <span id="header-diary-title" class="header-title">Дневник питомца</span>
               <span id="header-user-label" class="header-subtitle">Участник</span>
@@ -284,7 +284,7 @@
           <input type="hidden" id="pet-version-input" />
 
           <div class="pet-avatar-edit-row">
-            <img id="pet-avatar-preview" src="./assets/pet-marsel.svg" alt="" class="pet-avatar-lg" />
+            <img id="pet-avatar-preview" src="./assets/icon-192.png" alt="" class="pet-avatar-lg" />
             <label class="btn btn-outline btn-sm">
               <input id="pet-avatar-file" type="file" accept="image/*" class="sr-only" />
               Выбрать фото
