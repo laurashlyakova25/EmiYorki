@@ -61,6 +61,7 @@
     feedDatePreset: "all",
     feedDateFrom: "",
     feedDateTo: "",
+    feedingDate: "",
     remFilter: "upcoming",
     // Modals
     entryPhotos: [],
@@ -185,6 +186,48 @@
     if (k === dayKey(now)) return "Сегодня";
     if (k === dayKey(yest)) return "Вчера";
     return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function getSelectedFeedingDate() {
+    if (!state.feedingDate) state.feedingDate = dayKey(new Date());
+    return state.feedingDate;
+  }
+
+  function shiftDateStr(dateStr, deltaDays) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d + deltaDays);
+    return dayKey(dt);
+  }
+
+  function formatFeedingDayTitle(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    const now = new Date();
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    const short = dt.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+    if (dateStr === dayKey(now)) return `Сегодня, ${short}`;
+    if (dateStr === dayKey(yest)) return `Вчера, ${short}`;
+    return dt.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function formatFeedingChipLabel(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    const now = new Date();
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    if (dateStr === dayKey(now)) return "Сегодня";
+    if (dateStr === dayKey(yest)) return "Вчера";
+    return dt.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+  }
+
+  function pluralizeFeedings(n) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return `${n} кормление`;
+    if ([2, 3, 4].includes(mod10) && ![12, 13, 14].includes(mod100)) return `${n} кормления`;
+    return `${n} кормлений`;
   }
 
   function formatAge(birthDateStr) {
@@ -957,7 +1000,7 @@
     updateNavBadges();
     updateSyncUI();
 
-    for (const v of ["home", "feed", "reminders", "health", "profile"]) {
+    for (const v of ["home", "feed", "feeding", "reminders", "health", "profile"]) {
       $(`view-${v}`).classList.toggle("hidden", state.activeTab !== v);
     }
     document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -966,6 +1009,7 @@
 
     if (state.activeTab === "home") renderHome();
     else if (state.activeTab === "feed") renderFeed();
+    else if (state.activeTab === "feeding") renderFeeding();
     else if (state.activeTab === "reminders") renderReminders();
     else if (state.activeTab === "health") renderHealth();
     else if (state.activeTab === "profile") renderProfile();
@@ -1014,7 +1058,11 @@
     }
 
     const pet = getActivePet();
-    const entries = state.entries;
+    const todayStr = dayKey(new Date());
+    const todayFeedings = state.entries
+      .filter((e) => e.category === "feeding" && dayKey(new Date(e.entry_at)) === todayStr)
+      .sort((a, b) => (a.entry_at || "").localeCompare(b.entry_at || ""));
+    const entries = state.entries.filter((e) => e.category !== "feeding");
     const reminders = state.reminders.filter((r) => !r.is_completed);
     const nearest = reminders.slice(0, 3);
     const memberCount = (state.activeDiary.memberIds || []).length;
@@ -1063,6 +1111,26 @@
       ? `<button type="button" class="btn btn-primary btn-lg" onclick="window.__openEntryModal()">＋ Добавить запись</button>`
       : "";
 
+    const lastMeal = todayFeedings[todayFeedings.length - 1];
+    const feedingSummaryHtml = pet
+      ? `<div class="today-feeding-summary">
+          <div>
+            <strong style="font-size:15px;">🥣 Сегодня: ${pluralizeFeedings(todayFeedings.length)}</strong>
+            <div style="font-size:13px;color:var(--text-muted);">
+              ${
+                lastMeal
+                  ? `Последнее в ${formatTime(lastMeal.entry_at)} — ${esc(lastMeal.title || lastMeal.content)}`
+                  : "Нажмите, чтобы записать завтрак или обед"
+              }
+            </div>
+          </div>
+          <div class="row gap-xs">
+            <button type="button" class="btn btn-soft btn-sm" onclick="window.__openFeedingModal()">＋</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.__switchTab('feeding')">Открыть</button>
+          </div>
+        </div>`
+      : "";
+
     let remHtml = `
       <section class="stack-sm">
         <div class="section-header">
@@ -1102,7 +1170,7 @@
     }
     recentHtml += `</section>`;
 
-    container.innerHTML = `${petCardHtml}${addBtnHtml}${remHtml}${recentHtml}`;
+    container.innerHTML = `${petCardHtml}${addBtnHtml}${feedingSummaryHtml}${remHtml}${recentHtml}`;
   }
 
   function renderEntryCardHtml(entry) {
@@ -1162,7 +1230,7 @@
       return;
     }
 
-    const entries = state.entries;
+    const entries = state.entries.filter((e) => e.category !== "feeding");
     const q = state.feedSearch.trim().toLowerCase();
     const now = new Date();
 
@@ -1199,10 +1267,12 @@
 
       <div class="chip-scroll">
         <button type="button" class="filter-chip ${state.feedCategory === "all" ? "active" : ""}" data-feed-cat="all">Все категории</button>
-        ${CATEGORIES.map(
-          (c) =>
-            `<button type="button" class="filter-chip ${state.feedCategory === c.id ? "active" : ""}" data-feed-cat="${c.id}">${c.icon} ${c.label}</button>`
-        ).join("")}
+        ${CATEGORIES.filter((c) => c.id !== "feeding")
+          .map(
+            (c) =>
+              `<button type="button" class="filter-chip ${state.feedCategory === c.id ? "active" : ""}" data-feed-cat="${c.id}">${c.icon} ${c.label}</button>`
+          )
+          .join("")}
       </div>
 
       <div class="chip-scroll">
@@ -1236,7 +1306,7 @@
         <div class="empty-state">
           <div class="empty-emoji">📝</div>
           <h3>Записей пока нет</h3>
-          <p>Здесь будут появляться прогулки, кормления, визиты к врачу и совместные заметки.</p>
+          <p>Здесь будут появляться прогулки, уход, здоровье, визиты к врачу и совместные заметки.</p>
           <button type="button" class="btn btn-primary" onclick="window.__openEntryModal()">Добавить первую запись</button>
         </div>
       `;
@@ -1296,6 +1366,119 @@
     const toEl = $("feed-to-input");
     if (fromEl) fromEl.addEventListener("change", (e) => { state.feedDateFrom = e.target.value; renderFeed(); });
     if (toEl) toEl.addEventListener("change", (e) => { state.feedDateTo = e.target.value; renderFeed(); });
+  }
+
+  function renderFeeding() {
+    const container = $("view-feeding");
+    if (!state.activeDiaryId || !state.activeDiary) {
+      container.innerHTML = renderNoDiaryEmptyState();
+      return;
+    }
+
+    const selectedDate = getSelectedFeedingDate();
+    const allFeedings = state.entries.filter((e) => e.category === "feeding");
+
+    // Count feedings per day
+    const countsByDay = new Map();
+    for (const f of allFeedings) {
+      const k = dayKey(new Date(f.entry_at));
+      countsByDay.set(k, (countsByDay.get(k) || 0) + 1);
+    }
+
+    const todayStr = dayKey(new Date());
+    const yestStr = shiftDateStr(todayStr, -1);
+    const chipDaysSet = new Set([todayStr, yestStr, selectedDate]);
+    for (const k of Array.from(countsByDay.keys()).sort((a, b) => b.localeCompare(a))) {
+      if (chipDaysSet.size >= 10) break;
+      chipDaysSet.add(k);
+    }
+    const chipDays = Array.from(chipDaysSet).sort((a, b) => b.localeCompare(a));
+
+    const dayFeedings = allFeedings
+      .filter((e) => dayKey(new Date(e.entry_at)) === selectedDate)
+      .sort((a, b) => (a.entry_at || "").localeCompare(b.entry_at || ""));
+
+    const listHtml =
+      dayFeedings.length === 0
+        ? `
+          <div class="empty-state">
+            <div class="empty-emoji">🥣</div>
+            <h3>За этот день кормлений нет</h3>
+            <p>Запишите время и что ела — примечание можно не заполнять.</p>
+            <button type="button" class="btn btn-primary" onclick="window.__openFeedingModal()">＋ Записать кормление</button>
+          </div>
+        `
+        : dayFeedings
+            .map((e) => {
+              const foodText = e.title || e.content || "Кормление";
+              const noteText = e.title && e.content ? e.content : "";
+              const authorLine = `Добавил(а) ${esc(e.created_by_name)} • ${formatTime(e.created_at)}`;
+              return `
+                <article class="feeding-card">
+                  <div class="feeding-row">
+                    <span class="feeding-time-badge">${formatTime(e.entry_at)}</span>
+                    <div class="flex-1">
+                      <p class="feeding-food">${esc(foodText)}</p>
+                      ${noteText ? `<p class="feeding-note">${esc(noteText)}</p>` : ""}
+                    </div>
+                    ${e._pending ? `<span class="badge badge-pending">Локально</span>` : ""}
+                  </div>
+                  <div class="entry-footer">
+                    <span>${authorLine}</span>
+                    <div class="entry-actions">
+                      <button type="button" class="btn btn-sm btn-ghost" onclick="window.__editFeeding('${esc(e.id)}')">Изм.</button>
+                      <button type="button" class="btn btn-sm btn-ghost" onclick="window.__deleteEntry('${esc(e.id)}')">Удал.</button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+
+    container.innerHTML = `
+      <div class="row-between">
+        <h1 class="section-title">Кормление</h1>
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.__openFeedingModal()">＋ Добавить</button>
+      </div>
+
+      <div class="day-switcher">
+        <button type="button" class="day-nav-btn" aria-label="Предыдущий день" onclick="window.__shiftFeedingDate(-1)">‹</button>
+        <div class="day-date-trigger">
+          <span class="day-date-label">${esc(formatFeedingDayTitle(selectedDate))}</span>
+          <input id="feeding-day-picker" type="date" class="day-date-input" value="${esc(selectedDate)}" />
+        </div>
+        <button type="button" class="day-nav-btn" aria-label="Следующий день" onclick="window.__shiftFeedingDate(1)">›</button>
+      </div>
+
+      <div class="chip-scroll">
+        ${chipDays
+          .map((dStr) => {
+            const cnt = countsByDay.get(dStr) || 0;
+            const activeCls = dStr === selectedDate ? "active" : "";
+            const label = formatFeedingChipLabel(dStr);
+            return `<button type="button" class="filter-chip ${activeCls}" onclick="window.__setFeedingDate('${dStr}')">${esc(label)}${cnt ? ` (${cnt})` : ""}</button>`;
+          })
+          .join("")}
+      </div>
+
+      <div class="row-between" style="padding:2px 4px;">
+        <span style="font-size:14px;font-weight:700;color:var(--text-muted);">
+          Итого за день: ${pluralizeFeedings(dayFeedings.length)}
+        </span>
+      </div>
+
+      ${listHtml}
+    `;
+
+    const dayPicker = $("feeding-day-picker");
+    if (dayPicker) {
+      dayPicker.addEventListener("change", (e) => {
+        if (e.target.value) {
+          state.feedingDate = e.target.value;
+          renderFeeding();
+        }
+      });
+    }
   }
 
   function renderReminderCardHtml(r, { compact = false } = {}) {
@@ -1839,13 +2022,19 @@
 
   function renderCategoryPicker(selectedId) {
     const el = $("entry-category-picker");
-    el.innerHTML = CATEGORIES.map(
-      (c) => `
+    const list =
+      selectedId === "feeding"
+        ? CATEGORIES
+        : CATEGORIES.filter((c) => c.id !== "feeding");
+    el.innerHTML = list
+      .map(
+        (c) => `
       <button type="button" class="cat-choice ${c.id === selectedId ? "selected" : ""}" data-cat="${c.id}">
         ${c.icon} ${c.label}
       </button>
     `
-    ).join("");
+      )
+      .join("");
     el.querySelectorAll("[data-cat]").forEach((btn) => {
       btn.addEventListener("click", () => {
         el.querySelectorAll("[data-cat]").forEach((b) => b.classList.remove("selected"));
@@ -1854,6 +2043,53 @@
       });
     });
     $("entry-health-tag-wrap").classList.toggle("hidden", selectedId !== "health");
+  }
+
+  function openFeedingModal(entry = null) {
+    $("feeding-modal-title").textContent = entry ? "Изменить кормление" : "Новое кормление";
+    $("feeding-id-input").value = entry?.id || "";
+    $("feeding-version-input").value = entry?.version || "";
+
+    const localStr = entry?.entry_at
+      ? toLocalInputValue(entry.entry_at)
+      : `${getSelectedFeedingDate()}T${toLocalInputValue().slice(11, 16)}`;
+    const [dPart, tPart] = localStr.split("T");
+    $("feeding-date-input").value = dPart || getSelectedFeedingDate();
+    $("feeding-time-input").value = tPart || "09:00";
+
+    const foodVal = entry ? entry.title || entry.content || "" : "";
+    const noteVal = entry && entry.title ? entry.content || "" : "";
+    $("feeding-food-input").value = foodVal;
+    $("feeding-note-input").value = noteVal;
+
+    // Quick-pick suggestions from recent unique feeding foods
+    const recentFoods = [];
+    for (const f of state.entries) {
+      if (f.category !== "feeding") continue;
+      const name = (f.title || f.content || "").trim();
+      if (name && !recentFoods.includes(name)) recentFoods.push(name);
+      if (recentFoods.length >= 6) break;
+    }
+    const sugBox = $("feeding-suggestions");
+    if (recentFoods.length > 0) {
+      sugBox.innerHTML = recentFoods
+        .map(
+          (name) =>
+            `<button type="button" class="filter-chip" data-suggest-food="${esc(name)}">${esc(name)}</button>`
+        )
+        .join("");
+      sugBox.querySelectorAll("[data-suggest-food]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $("feeding-food-input").value = btn.dataset.suggestFood;
+        });
+      });
+      sugBox.classList.remove("hidden");
+    } else {
+      sugBox.innerHTML = "";
+      sugBox.classList.add("hidden");
+    }
+
+    $("feeding-modal").classList.remove("hidden");
   }
 
   function renderEntryPhotoPreviews() {
@@ -2006,6 +2242,26 @@
       return;
     }
     openEntryModal(cat, null);
+  };
+  window.__openFeedingModal = () => {
+    if (!getActivePet()) {
+      showToast("Сначала создайте профиль питомца", "warn");
+      openPetModal(true);
+      return;
+    }
+    openFeedingModal(null);
+  };
+  window.__editFeeding = (id) => {
+    const entry = state.entries.find((e) => e.id === id);
+    if (entry) openFeedingModal(entry);
+  };
+  window.__setFeedingDate = (dateStr) => {
+    state.feedingDate = dateStr;
+    renderFeeding();
+  };
+  window.__shiftFeedingDate = (delta) => {
+    state.feedingDate = shiftDateStr(getSelectedFeedingDate(), delta);
+    renderFeeding();
   };
   window.__editEntry = (id) => {
     const entry = state.entries.find((e) => e.id === id);
@@ -2304,6 +2560,58 @@
           await syncWeightFromEntry(newId, payload);
         }
         showToast(isOffline() ? "Сохранено на устройстве (офлайн)" : "Запись добавлена", isOffline() ? "warn" : "ok");
+      }
+    });
+
+    // Feeding submit
+    $("feeding-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = $("feeding-id-input").value;
+      const baseVersion = $("feeding-version-input").value;
+      const dateStr = $("feeding-date-input").value || getSelectedFeedingDate();
+      const timeStr = $("feeding-time-input").value || "09:00";
+      const food = $("feeding-food-input").value.trim();
+      const note = $("feeding-note-input").value.trim();
+      if (!food) return;
+
+      const now = nowIso();
+      const userName = getUserDisplayName(state.user);
+      const payload = {
+        pet_id: getActivePet()?.id || "",
+        category: "feeding",
+        entry_at: localInputToIso(`${dateStr}T${timeStr}`),
+        title: food,
+        content: note,
+        weight_kg: null,
+        health_tag: "",
+        photos: [],
+      };
+
+      state.feedingDate = dateStr;
+      $("feeding-modal").classList.add("hidden");
+
+      if (id) {
+        await executeOrQueueVersionedOp({
+          opId: genId("op"),
+          kind: "entry_update",
+          targetId: id,
+          base_version: baseVersion ? Number(baseVersion) : undefined,
+          payload,
+        });
+      } else {
+        const newId = genId("ent");
+        await fbDb.collection("diaries").doc(state.activeDiaryId).collection("entries").doc(newId).set({
+          ...payload,
+          version: 1,
+          created_by: state.user.uid,
+          created_by_name: userName,
+          created_at: now,
+          updated_by: state.user.uid,
+          updated_by_name: userName,
+          updated_at: now,
+          deleted_at: null,
+        });
+        showToast(isOffline() ? "Кормление сохранено офлайн" : "Кормление записано", isOffline() ? "warn" : "ok");
       }
     });
 
